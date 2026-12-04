@@ -120,6 +120,18 @@ Zum Umsetzen einfach den Kategorienamen nennen (z.B. „mach Tastaturkürzel") o
 
 ---
 
+### Bugfix – Preserve intentionally empty search lists
+
+Tracked in [Issue #6](https://github.com/descipar/marktcrawler/issues/6). The repository fix remains open; a local deployment workaround is already in place.
+
+- [ ] Remove automatic insertion of `DEFAULT_SEARCH_TERMS` in `app/database/core.py:init_db()` whenever `search_terms` is empty. Deleting all searches must persist across restarts, upgrades and migrations.
+- [ ] Start fresh installations with an empty search list; if example terms are offered, require explicit opt-in.
+- [ ] With zero enabled terms, make no marketplace search requests. Adding and enabling a new term must restore normal searching without an application restart.
+- [ ] Preserve existing non-empty lists and enabled states; startup must never silently re-enable searches or notifications.
+- [ ] Add regression tests for deleting all terms followed by restart/repeated initialization, migration of an existing empty list, fresh installation, zero-term crawl behavior and explicitly adding a new term.
+
+---
+
 ### Features – KI-Integration
 
 **Option B – Listing-Bewertung (Score 1–10)**

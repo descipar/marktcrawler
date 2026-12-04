@@ -12,12 +12,10 @@ from app.scrapers.base import Listing
 
 class TestSearchTerms:
 
-    def test_default_terms_wurden_angelegt(self, temp_db):
-        """Nach init_db() müssen die Default-Suchbegriffe vorhanden sein."""
+    def test_no_default_terms_seeded(self, temp_db):
+        """Nach init_db() dürfen keine Default-Suchbegriffe automatisch angelegt werden."""
         terms = temp_db.get_search_terms()
-        names = [t["term"] for t in terms]
-        assert "kinderwagen" in names
-        assert "babybett" in names
+        assert terms == []
 
     def test_neuen_term_hinzufuegen(self, temp_db):
         before = len(temp_db.get_search_terms())
@@ -424,6 +422,7 @@ class TestDeleteTermWithListings:
     def test_loeschen_belaesst_andere_anzeigen(self, temp_db):
         from app.scrapers.base import Listing
         temp_db.add_search_term("behalten")
+        temp_db.add_search_term("loeschen")
         l = Listing(
             platform="Test", title="Y", price="5 €",
             location="München", url="https://example.com/y",
@@ -432,7 +431,7 @@ class TestDeleteTermWithListings:
         temp_db.save_listing(l)
         terms = temp_db.get_search_terms()
         # Löschen eines anderen Terms
-        other_tid = next(t["id"] for t in terms if t["term"] == "kinderwagen")
+        other_tid = next(t["id"] for t in terms if t["term"] == "loeschen")
         temp_db.delete_search_term(other_tid)
         ids = [x["listing_id"] for x in temp_db.get_listings()]
         assert "keep-1" in ids

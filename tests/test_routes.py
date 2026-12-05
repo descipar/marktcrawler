@@ -35,7 +35,10 @@ class TestDashboard:
         resp = client.get("/")
         assert resp.status_code == 200
 
-    def test_index_enthaelt_suchbegriffe(self, client):
+    def test_index_enthaelt_suchbegriffe(self, client, app):
+        import app.database as db
+        with app.app_context():
+            assert db.add_search_term("kinderwagen")
         resp = client.get("/")
         assert b"kinderwagen" in resp.data.lower()
 
@@ -475,7 +478,11 @@ class TestTermMaxPriceRoute:
         import app.database as db
         with app.app_context():
             terms = db.get_search_terms()
-            return next(t["id"] for t in terms if t["term"] == term)
+            match = next((t["id"] for t in terms if t["term"] == term), None)
+            if match is None:  # kein Auto-Seeding mehr: Term im Test selbst anlegen
+                assert db.add_search_term(term)
+                match = next(t["id"] for t in db.get_search_terms() if t["term"] == term)
+            return match
 
     def test_set_max_price(self, client, app):
         tid = self._get_term_id(app)

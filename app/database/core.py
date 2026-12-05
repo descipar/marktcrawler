@@ -216,13 +216,6 @@ def init_db():
             "INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value)
         )
 
-    existing = conn.execute("SELECT COUNT(*) FROM search_terms").fetchone()[0]
-    if existing == 0:
-        conn.executemany(
-            "INSERT OR IGNORE INTO search_terms(term) VALUES (?)",
-            [(t,) for t in DEFAULT_SEARCH_TERMS],
-        )
-
     conn.commit()
     conn.close()
     logger.info(f"Datenbank initialisiert: {path}")

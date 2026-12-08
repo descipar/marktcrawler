@@ -18,7 +18,7 @@ Vollständige Beschreibung aller Features, der Admin-UI und der API-Endpunkte.
 ## Suche & Filterung
 
 ### Suchbegriffe
-Suchbegriffe werden in der Sidebar verwaltet: hinzufügen, aktivieren/deaktivieren, löschen. Beim Löschen eines Suchbegriffs werden auch alle zugehörigen Anzeigen entfernt. Pro Suchbegriff kann eine optionale Preisobergrenze gesetzt werden (Stift-Icon → Eingabefeld → ENTER), die den globalen Plattform-Maximalpreis überschreibt.
+Suchbegriffe werden in der Sidebar verwaltet: hinzufügen, aktivieren/deaktivieren, löschen. **Eine leere Liste bleibt leer**: Es werden nie automatisch Standardbegriffe angelegt – weder bei einer frischen Installation noch nach Neustart, Update oder Migration. Ohne aktive Suchbegriffe sendet kein Crawl Anfragen an Marktplätze; ein neu hinzugefügter Begriff wird ohne Neustart beim nächsten Lauf gesucht. Beispielbegriffe (Kinderwagen, Babybett, …) gibt es nur auf ausdrücklichen Wunsch über den Link „Beispiel-Suchbegriffe hinzufügen“ im leeren Suchbegriff-Panel (`POST /terms/examples`, vorhandene Begriffe bleiben unverändert). Beim Löschen eines Suchbegriffs werden auch alle zugehörigen Anzeigen entfernt. Pro Suchbegriff kann eine optionale Preisobergrenze gesetzt werden (Stift-Icon → Eingabefeld → ENTER), die den globalen Plattform-Maximalpreis überschreibt.
 
 ### Plattformen
 Gleichzeitig durchsuchbar: **Kleinanzeigen.de**, **Shpock**, **Vinted**, **eBay**, **Willhaben.at**, **markt.de**, **Facebook Marketplace** (optional). Jede Plattform hat ein eigenes konfigurierbares Crawl-Intervall (Standard: Kleinanzeigen 15 Min., Shpock/Vinted/Willhaben 30 Min., eBay/markt.de/Facebook 60 Min.).
@@ -213,6 +213,7 @@ Die Einstellungsseite ist in fünf Tabs gegliedert. Deaktivierte Plattformen wer
 | GET | `/settings` | Einstellungsseite |
 | POST | `/settings` | Einstellungen speichern |
 | POST | `/terms` | Suchbegriff hinzufügen |
+| POST | `/terms/examples` | Beispiel-Suchbegriffe hinzufügen (Opt-in, idempotent) |
 | POST | `/terms/<id>/delete` | Suchbegriff + Anzeigen löschen |
 | POST | `/terms/<id>/toggle` | Aktivieren / Deaktivieren |
 | POST | `/terms/<id>/max-price` | Preis-Schwelle setzen (`{"max_price": N}`) |

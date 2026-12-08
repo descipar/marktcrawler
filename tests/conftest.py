@@ -54,6 +54,7 @@ def live_server(tmp_path):
     try:
         db_module.DB_PATH = tmp_path / "ui_test.db"
         db_module.init_db()
+        db_module.add_search_term("kinderwagen")   # init_db() legt keine Suchbegriffe mehr an
 
         for i in range(35):
             db_module.save_listing(Listing(

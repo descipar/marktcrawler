@@ -415,3 +415,53 @@ class TestLastCrawlFoundPerPlatform:
     def test_plattform_last_crawl_found_wird_gesetzt(self, patched_db):
         keys = self._run_with_mock(patched_db)
         assert "kleinanzeigen_last_crawl_found" in keys
+
+
+# ── Leere Suchbegriff-Liste: keine Plattform-Anfragen ────────
+
+class TestCrawlWithoutTerms:
+    """Regression: Eine bewusst leere Suchliste darf keine Anfragen an Marktplätze auslösen."""
+
+    def _crawl(self, scraper_cls_mock, async_=False):
+        with patch("app.crawler.KleinanzeigenScraper", scraper_cls_mock), \
+             patch("app.crawler.db.clear_old_listings"):
+            if async_:
+                crawler_module.run_crawl_async("kleinanzeigen").join(timeout=10)
+                return None
+            return crawler_module.run_crawl("kleinanzeigen")
+
+    def test_ohne_begriffe_keine_scraper_instanz_und_keine_suche(self, patched_db):
+        patched_db.set_setting("kleinanzeigen_enabled", "1")
+        scraper_cls = MagicMock()
+        result = self._crawl(scraper_cls)
+        assert result["status"] == "no_terms"
+        scraper_cls.assert_not_called()
+        scraper_cls.return_value.search.assert_not_called()
+
+    def test_nur_deaktivierte_begriffe_keine_anfragen(self, patched_db):
+        patched_db.set_setting("kleinanzeigen_enabled", "1")
+        patched_db.add_search_term("kinderwagen")
+        patched_db.toggle_search_term(patched_db.get_search_terms()[0]["id"])
+        scraper_cls = MagicMock()
+        result = self._crawl(scraper_cls)
+        assert result["status"] == "no_terms"
+        scraper_cls.assert_not_called()
+
+    def test_geplanter_lauf_ohne_begriffe_keine_anfragen(self, patched_db):
+        patched_db.set_setting("kleinanzeigen_enabled", "1")
+        scraper_cls = MagicMock()
+        self._crawl(scraper_cls, async_=True)
+        scraper_cls.assert_not_called()
+        assert patched_db.get_setting("crawl_status") == "idle"
+
+    def test_neuer_begriff_wird_ohne_neustart_gesucht(self, patched_db):
+        patched_db.set_setting("kleinanzeigen_enabled", "1")
+        scraper_cls = MagicMock()
+        scraper_cls.return_value.search.return_value = []
+        assert self._crawl(scraper_cls)["status"] == "no_terms"
+
+        patched_db.add_search_term("laufstall")  # kein init_db()/Neustart dazwischen
+        result = self._crawl(scraper_cls)
+        assert result["status"] == "ok"
+        searched = [c.args[0] for c in scraper_cls.return_value.search.call_args_list]
+        assert searched == ["laufstall"]

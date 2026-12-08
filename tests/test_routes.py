@@ -36,6 +36,8 @@ class TestDashboard:
         assert resp.status_code == 200
 
     def test_index_enthaelt_suchbegriffe(self, client):
+        import app.database as db
+        db.add_search_term("kinderwagen")
         resp = client.get("/")
         assert b"kinderwagen" in resp.data.lower()
 
@@ -474,6 +476,7 @@ class TestTermMaxPriceRoute:
     def _get_term_id(self, app, term="kinderwagen"):
         import app.database as db
         with app.app_context():
+            db.add_search_term(term)
             terms = db.get_search_terms()
             return next(t["id"] for t in terms if t["term"] == term)
 
@@ -1149,3 +1152,50 @@ class TestProfileRoutesSessionEdgeCases:
         client.post(f"/profiles/{pid}/delete")
         with client.session_transaction() as sess:
             assert "profile_id" not in sess
+
+
+# ── Leere Suchbegriff-Liste / Beispielbegriffe (Opt-in) ───────
+
+class TestEmptySearchListUi:
+
+    def test_dashboard_zeigt_leere_liste_mit_opt_in(self, client):
+        import app.database as db
+        assert db.get_search_terms() == []
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert b"Noch keine Suchbegriffe" in resp.data
+        assert b"/terms/examples" in resp.data
+
+    def test_beispielbegriffe_nur_per_post(self, client):
+        import app.database as db
+        assert client.get("/terms/examples").status_code == 405
+        assert db.get_search_terms() == []
+
+    def test_beispielbegriffe_hinzufuegen(self, client):
+        import app.database as db
+        resp = client.post("/terms/examples", follow_redirects=True)
+        assert resp.status_code == 200
+        names = {t["term"] for t in db.get_search_terms()}
+        assert {"kinderwagen", "babybett"} <= names
+
+    def test_beispielbegriffe_zweimal_ist_idempotent(self, client):
+        import app.database as db
+        client.post("/terms/examples")
+        count = len(db.get_search_terms())
+        client.post("/terms/examples")
+        assert len(db.get_search_terms()) == count
+
+    def test_geloeschte_begriffe_bleiben_nach_app_neustart_weg(self, tmp_path, monkeypatch):
+        import app.database as db
+        monkeypatch.setattr(db, "DB_PATH", tmp_path / "restart.db")
+        monkeypatch.setenv("WERKZEUG_RUN_MAIN", "")
+        from app import create_app
+        app1 = create_app()
+        c = app1.test_client()
+        c.post("/terms", data={"term": "kinderwagen"})
+        c.post("/terms", data={"term": "babybett"})
+        for t in db.get_search_terms():
+            c.post(f"/terms/{t['id']}/delete")
+        assert db.get_search_terms() == []
+        create_app()  # zweiter Start gegen dieselbe DB
+        assert db.get_search_terms() == []

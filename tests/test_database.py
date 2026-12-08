@@ -12,12 +12,9 @@ from app.scrapers.base import Listing
 
 class TestSearchTerms:
 
-    def test_default_terms_wurden_angelegt(self, temp_db):
-        """Nach init_db() müssen die Default-Suchbegriffe vorhanden sein."""
-        terms = temp_db.get_search_terms()
-        names = [t["term"] for t in terms]
-        assert "kinderwagen" in names
-        assert "babybett" in names
+    def test_frische_installation_hat_keine_suchbegriffe(self, temp_db):
+        """Nach init_db() ist die Suchbegriff-Liste leer (keine aktiven Beispielsuchen)."""
+        assert temp_db.get_search_terms() == []
 
     def test_neuen_term_hinzufuegen(self, temp_db):
         before = len(temp_db.get_search_terms())
@@ -424,6 +421,7 @@ class TestDeleteTermWithListings:
     def test_loeschen_belaesst_andere_anzeigen(self, temp_db):
         from app.scrapers.base import Listing
         temp_db.add_search_term("behalten")
+        temp_db.add_search_term("kinderwagen")
         l = Listing(
             platform="Test", title="Y", price="5 €",
             location="München", url="https://example.com/y",
@@ -1497,3 +1495,62 @@ class TestCleanupMismatchedListings:
         # Nach Cleanup: erneut speichern muss fehlschlagen (dismissed)
         ok = temp_db.save_listing(_mismatch_listing("bad4", "baby werder", "Kein Match Anzeige"))
         assert ok is False
+
+
+# ── Leere Suchbegriff-Liste bleibt leer (Regression: Standardbegriffe kamen nach Neustart zurück) ──
+
+class TestEmptySearchListPersists:
+
+    def test_wiederholte_initialisierung_legt_nichts_an(self, temp_db):
+        for _ in range(3):
+            temp_db.init_db()
+        assert temp_db.get_search_terms() == []
+
+    def test_alle_loeschen_und_neustart_bleibt_leer(self, temp_db):
+        temp_db.add_search_term("kinderwagen")
+        temp_db.add_search_term("babybett")
+        for t in temp_db.get_search_terms():
+            temp_db.delete_search_term(t["id"])
+        assert temp_db.get_search_terms() == []
+        temp_db.init_db()  # simuliert Neustart
+        assert temp_db.get_search_terms() == []
+
+    def test_bestehende_leere_liste_nach_migration_bleibt_leer(self, temp_db):
+        """Update-Szenario: bereits migrierte DB mit leerer Liste wird beim Start nicht befüllt."""
+        import sqlite3
+        conn = sqlite3.connect(temp_db.DB_PATH)
+        conn.execute("DELETE FROM _migrations")  # erzwingt erneutes Durchlaufen aller Migrationen
+        conn.commit()
+        conn.close()
+        temp_db.init_db()
+        assert temp_db.get_search_terms() == []
+
+    def test_bestehende_liste_und_aktivstatus_bleiben_unveraendert(self, temp_db):
+        temp_db.add_search_term("kinderwagen")
+        temp_db.add_search_term("babybett")
+        tid = next(t["id"] for t in temp_db.get_search_terms() if t["term"] == "babybett")
+        temp_db.toggle_search_term(tid)  # deaktivieren
+        temp_db.init_db()
+        terms = {t["term"]: t["enabled"] for t in temp_db.get_search_terms()}
+        assert terms == {"kinderwagen": 1, "babybett": 0}
+
+    def test_neuer_begriff_nach_leerer_liste_funktioniert(self, temp_db):
+        temp_db.init_db()
+        assert temp_db.add_search_term("laufstall") is True
+        assert [t["term"] for t in temp_db.get_search_terms(enabled_only=True)] == ["laufstall"]
+
+    def test_beispielbegriffe_nur_auf_ausdruecklichen_wunsch(self, temp_db):
+        assert temp_db.get_search_terms() == []
+        added = temp_db.add_example_search_terms()
+        assert added == len(temp_db.EXAMPLE_SEARCH_TERMS)
+        names = {t["term"] for t in temp_db.get_search_terms()}
+        assert {"kinderwagen", "babybett"} <= names
+
+    def test_beispielbegriffe_ueberschreiben_nichts(self, temp_db):
+        temp_db.add_search_term("kinderwagen")
+        tid = temp_db.get_search_terms()[0]["id"]
+        temp_db.toggle_search_term(tid)  # deaktiviert
+        added = temp_db.add_example_search_terms()
+        assert added == len(temp_db.EXAMPLE_SEARCH_TERMS) - 1
+        kw = next(t for t in temp_db.get_search_terms() if t["term"] == "kinderwagen")
+        assert kw["enabled"] == 0

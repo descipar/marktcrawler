@@ -77,6 +77,14 @@ def add_term():
     return redirect(url_for("main.index"))
 
 
+@bp.route("/terms/examples", methods=["POST"])
+def add_example_terms():
+    added = db.add_example_search_terms()
+    flash(f"{added} Beispiel-Suchbegriff(e) hinzugefügt." if added else "Beispiel-Suchbegriffe sind bereits vorhanden.",
+          "success" if added else "warning")
+    return redirect(url_for("main.index"))
+
+
 @bp.route("/terms/<int:term_id>/delete", methods=["POST"])
 def delete_term(term_id):
     db.delete_search_term(term_id)

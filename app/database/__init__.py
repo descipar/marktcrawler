@@ -3,7 +3,7 @@
 from .core import (
     DB_PATH,
     DEFAULT_SETTINGS,
-    DEFAULT_SEARCH_TERMS,
+    EXAMPLE_SEARCH_TERMS,
     get_db,
     init_db,
     utcnow,
@@ -23,6 +23,7 @@ from .search_terms import (
     toggle_search_term,
     update_term_max_price,
     import_search_terms,
+    add_example_search_terms,
 )
 
 from .listings import (
@@ -79,12 +80,13 @@ from .stats import (
 
 __all__ = [
     # core
-    "DB_PATH", "DEFAULT_SETTINGS", "DEFAULT_SEARCH_TERMS", "get_db", "init_db", "utcnow",
+    "DB_PATH", "DEFAULT_SETTINGS", "EXAMPLE_SEARCH_TERMS", "get_db", "init_db", "utcnow",
     # settings
     "get_settings", "get_setting", "set_setting", "save_settings",
     # search_terms
     "get_search_terms", "add_search_term", "delete_search_term",
     "toggle_search_term", "update_term_max_price", "import_search_terms",
+    "add_example_search_terms",
     # listings
     "is_dismissed", "is_known_listing", "dismiss_listing", "save_listing", "update_listing_distance",
     "toggle_favorite", "update_listing_note", "find_duplicate_platform",

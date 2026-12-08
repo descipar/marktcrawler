@@ -166,7 +166,7 @@ def run_crawl(platform: str, manual: bool = False) -> dict:
 
         search_terms = db.get_search_terms(enabled_only=True)
         if not search_terms:
-            logger.warning("Keine aktiven Suchbegriffe.")
+            logger.info(f"[{platform}] Keine aktiven Suchbegriffe – keine Anfragen an die Plattform.")
             return {"status": "no_terms", "new": 0}
         _term_count = len(search_terms)
 

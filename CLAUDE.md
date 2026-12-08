@@ -250,6 +250,9 @@ Eingabefeld „Begriffe ausschließen" in der Filter-Leiste. Eingaben werden mit
 ### Anzeige dauerhaft ausblenden (Dismiss)
 `POST /listings/<id>/dismiss` ruft `db.dismiss_listing(db_id)` auf: liest `listing_id`-String, trägt ihn in `dismissed_listings`-Tabelle ein, löscht das Listing. `db.save_listing()` prüft via `is_dismissed(listing_id)` vor dem INSERT – schlägt fehl (return `False`) wenn bereits dismissed. Damit taucht eine ausgeblendete Anzeige beim nächsten Crawl nie wieder auf. Im Frontend: ✕-Button oben links auf jeder Karte (AJAX, entfernt Karte aus DOM).
 
+### Leere Suchbegriff-Liste bleibt leer
+`init_db()` legt **keine** Suchbegriffe an (früher: Seeding der Standardbegriffe bei leerer Tabelle → bewusst geleerte Liste kam nach Neustart zurück). Beispielbegriffe (`EXAMPLE_SEARCH_TERMS` in `database/core.py`) gibt es nur per Opt-in: `db.add_example_search_terms()` / `POST /terms/examples` (Link im leeren Suchbegriff-Panel, `INSERT OR IGNORE`). `run_crawl()` bricht ohne aktive Begriffe vor dem Scraper-Aufruf mit `no_terms` ab → keine Plattform-Anfragen. Tests, die Suchbegriffe brauchen, legen sie selbst an (`add_search_term`); `live_server`-Fixture legt `kinderwagen` an.
+
 ### Suchbegriff-Löschen löscht auch Anzeigen
 `db.delete_search_term(term_id)` holt zuerst den Text des Suchbegriffs, löscht dann alle `listings` mit `search_term = <text>`, danach den Suchbegriff selbst – alles in einer Transaktion.
 
@@ -346,7 +349,7 @@ python run.py                     # startet auf http://localhost:5000
 ## Tests
 
 ```bash
-pytest tests/                     # alle Tests (705 Unit/Integration + 24 Playwright UI)
+pytest tests/                     # alle Tests (721 Unit/Integration + 24 Playwright UI)
 pytest tests/test_ui.py           # nur UI-Tests (Playwright, ~30s)
 pytest tests/test_ui.py --headed  # UI-Tests mit sichtbarem Browser
 pytest tests/ --ignore=tests/test_ui.py  # nur Unit/Integration-Tests
@@ -381,6 +384,7 @@ Die SQLite-DB liegt im Volume `./data/` und überlebt Container-Neustarts.
 |--------|-----|--------------|
 | GET | `/` | Dashboard |
 | POST | `/terms` | Suchbegriff hinzufügen (`form: term`) |
+| POST | `/terms/examples` | Beispiel-Suchbegriffe hinzufügen (Opt-in) |
 | POST | `/terms/<id>/delete` | Suchbegriff löschen |
 | POST | `/terms/<id>/toggle` | Aktivieren / Deaktivieren |
 | GET | `/settings` | Einstellungsseite |

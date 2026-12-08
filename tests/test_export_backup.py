@@ -121,6 +121,8 @@ class TestListingsExport:
 class TestSettingsExport:
 
     def test_export_format(self, client):
+        import app.database as db
+        db.add_search_term("kinderwagen")
         resp = client.get("/api/settings/export")
         assert resp.status_code == 200
         assert "attachment" in resp.headers["Content-Disposition"]
@@ -224,6 +226,7 @@ class TestSettingsImport:
 
     def test_import_ergaenzt_suchbegriffe(self, client):
         import app.database as db
+        db.add_search_term("kinderwagen")
         before = {t["term"] for t in db.get_search_terms()}
         resp = self._post(client, _payload(terms=[
             {"term": "tripp trapp", "enabled": False, "max_price": 30},
@@ -235,8 +238,7 @@ class TestSettingsImport:
         assert terms["tripp trapp"]["enabled"] == 0
         assert terms["tripp trapp"]["max_price"] == 30
         assert set(terms) == before | {"tripp trapp"}
-        if "kinderwagen" in before:
-            assert terms["kinderwagen"]["enabled"] == 1
+        assert terms["kinderwagen"]["enabled"] == 1
 
     def test_import_ungueltiger_max_price(self, client):
         import app.database as db

@@ -137,7 +137,12 @@
             </form>
           </li>
           {% else %}
-          <li class="px-4 py-6 text-center text-slate-400 text-sm">Noch keine Suchbegriffe.</li>
+          <li class="px-4 py-6 text-center text-slate-400 text-sm">
+            <p>Noch keine Suchbegriffe – es wird nicht gesucht.</p>
+            <form method="POST" action="/terms/examples" class="mt-3">
+              <button type="submit" class="text-xs text-brand-600 hover:text-brand-700 underline">Beispiel-Suchbegriffe hinzufügen</button>
+            </form>
+          </li>
           {% endfor %}
         </ul>
       </div>

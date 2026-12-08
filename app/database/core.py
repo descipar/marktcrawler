@@ -105,7 +105,8 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "crawl_status": "idle",
 }
 
-DEFAULT_SEARCH_TERMS = [
+# Beispielbegriffe – nur auf ausdrücklichen Wunsch des Nutzers (Dashboard-Button), nie automatisch.
+EXAMPLE_SEARCH_TERMS = [
     "kinderwagen", "babybett", "babyschale", "hochstuhl",
     "babywippe", "laufstall", "babytrage", "stillkissen",
 ]
@@ -216,12 +217,9 @@ def init_db():
             "INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value)
         )
 
-    existing = conn.execute("SELECT COUNT(*) FROM search_terms").fetchone()[0]
-    if existing == 0:
-        conn.executemany(
-            "INSERT OR IGNORE INTO search_terms(term) VALUES (?)",
-            [(t,) for t in DEFAULT_SEARCH_TERMS],
-        )
+    # Suchbegriffe werden bewusst NICHT automatisch angelegt: Eine leere Liste ist
+    # eine gültige Nutzerentscheidung und muss Neustarts/Updates überleben.
+    # Beispielbegriffe gibt es nur per ausdrücklicher Aktion (add_example_search_terms).
 
     conn.commit()
     conn.close()

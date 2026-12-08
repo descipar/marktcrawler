@@ -3,7 +3,7 @@
 import sqlite3
 from typing import Dict, List, Optional
 
-from .core import _db
+from .core import EXAMPLE_SEARCH_TERMS, _db
 
 
 def get_search_terms(enabled_only: bool = False) -> List[Dict]:
@@ -72,5 +72,20 @@ def import_search_terms(terms: List[Dict]) -> int:
                 (term, enabled, max_price),
             )
             added += cur.rowcount
+        conn.commit()
+    return added
+
+
+def add_example_search_terms() -> int:
+    """Legt die Beispiel-Suchbegriffe an (ausdrücklicher Opt-in). Vorhandene bleiben unverändert.
+
+    Gibt die Anzahl neu angelegter Begriffe zurück.
+    """
+    added = 0
+    with _db() as conn:
+        for term in EXAMPLE_SEARCH_TERMS:
+            added += conn.execute(
+                "INSERT OR IGNORE INTO search_terms(term) VALUES (?)", (term,)
+            ).rowcount
         conn.commit()
     return added
